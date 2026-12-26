@@ -39,6 +39,7 @@ export const PAGES: Record<PageName, LazyPage> = {
     api: lazyPage(() => import('../pages/api/Api')),
     countries: lazyPage(() => import('../pages/countries/Countries')),
     country: lazyPage(() => import('../pages/countries/Country')),
+    hosting: lazyPage(() => import('../pages/hosting/Hosting')),
     versions: lazyPage(() => import('../pages/versions/Versions')),
     version: lazyPage(() => import('../pages/versions/Version')),
     rankings: lazyPage(() => import('../pages/rankings/Rankings')),

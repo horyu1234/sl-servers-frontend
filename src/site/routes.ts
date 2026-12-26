@@ -5,7 +5,7 @@ import { languageOfUrlCode, urlCodeOf } from './locales';
 export const SITE_ORIGIN = 'https://scplist.kr';
 
 export type PageName =
-  | 'list' | 'server' | 'stats' | 'map' | 'credit' | 'api'
+  | 'list' | 'server' | 'stats' | 'hosting' | 'map' | 'credit' | 'api'
   | 'countries' | 'country' | 'versions' | 'version'
   | 'rankings' | 'records' | 'reports' | 'report'
   | 'about' | 'methodology' | 'funding' | 'privacy' | 'contact';
@@ -21,6 +21,7 @@ interface RoutePattern {
 export const ROUTE_PATTERNS: RoutePattern[] = [
   { page: 'list', pattern: '' },
   { page: 'server', pattern: 'servers/:serverId', params: { serverId: /^\d{1,12}$/ } },
+  { page: 'hosting', pattern: 'hosting' },
   { page: 'stats', pattern: 'stats' },
   { page: 'map', pattern: 'map' },
   { page: 'credit', pattern: 'credit' },

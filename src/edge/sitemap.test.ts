@@ -22,6 +22,8 @@ describe('sitemaps', () => {
     expect(urls).toEqual(expect.arrayContaining([
       'https://scplist.kr/',
       'https://scplist.kr/ko',
+      'https://scplist.kr/hosting',
+      'https://scplist.kr/ko/hosting',
       'https://scplist.kr/rankings',
       'https://scplist.kr/ko/rankings',
       'https://scplist.kr/privacy',

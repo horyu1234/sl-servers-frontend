@@ -109,7 +109,7 @@ async function page(context: EdgeContext, url: URL): Promise<Response> {
   const language = parsed.language ?? visitorLanguage(context.request);
   const ctx = createSiteContext(language, translatorFor(language), parsed.language, visitorOffsetMinutes(context.request));
   const reads = await apiFor(context, PAGE_BUDGET_MS);
-  const { status, model } = await buildPage(ctx, parsed.route, reads.api);
+  const { status, model } = await buildPage(ctx, parsed.route, reads.api, url.searchParams);
   const head = buildHead({
     title: model.title,
     description: model.description,

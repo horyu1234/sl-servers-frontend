@@ -9,6 +9,7 @@ export function StatsNav() {
   const { t } = useTranslation();
   const items = [
     { to: pathOf('stats'), label: t('navbar.all-stats'), end: true },
+    { to: pathOf('hosting'), label: t('hosting.title'), end: false },
     { to: pathOf('records'), label: t('navbar.records'), end: false },
     { to: pathOf('versions'), label: t('navbar.versions'), end: false },
     { to: pathOf('reports'), label: t('navbar.reports'), end: false },

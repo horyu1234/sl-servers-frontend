@@ -1,5 +1,5 @@
 import Axios from 'axios';
-import type { FluxTrendParams, GlobalHistoryResponse, ModLoaderCounts } from '../../types/api';
+import type { BreakdownQuery, HostingBreakdown, HostingQuery, HostingStatsResponse, FluxTrendParams, GlobalHistoryResponse, ModLoaderCounts } from '../../types/api';
 
 const baseURL = import.meta.env.VITE_API_URL;
 
@@ -34,4 +34,14 @@ export function getGlobalHistoryAPI() {
  */
 export function getModLoaderChartAPI() {
   return instance.get<ModLoaderCounts>('/stats/mod-loader');
+}
+
+type Params<Q extends { countries: string[] }> = Partial<Omit<Q, 'countries'>> & { country?: string };
+
+export function getHostingStatsAPI(params: Params<HostingQuery>) {
+  return instance.get<HostingStatsResponse>('/stats/hosting', { params });
+}
+
+export function getHostingBreakdownAPI(params: Params<BreakdownQuery>) {
+  return instance.get<HostingBreakdown>('/stats/hosting/breakdown', { params });
 }

@@ -14,6 +14,7 @@ export function siteLinks(ctx: SiteContext): { browse: Cell[]; statistics: Cell[
     ],
     statistics: [
       { text: t('navbar.all-stats'), href: pathOf('stats') },
+      { text: t('hosting.title'), href: pathOf('hosting') },
       { text: t('navbar.records'), href: pathOf('records') },
       { text: t('navbar.versions'), href: pathOf('versions') },
       { text: t('navbar.reports'), href: pathOf('reports') },

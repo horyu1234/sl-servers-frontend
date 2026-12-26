@@ -14,10 +14,12 @@ import { cn } from '@/lib/cn';
 interface CountryMultiSelectProps {
   value: string[];
   onChange: (next: string[]) => void;
+  placeholder?: string;
+  maxSelected?: number;
   minPopoverWidth?: number;
 }
 
-export function CountryMultiSelect({ value, onChange, minPopoverWidth = 320 }: CountryMultiSelectProps) {
+export function CountryMultiSelect({ value, onChange, placeholder, maxSelected = Infinity, minPopoverWidth = 320 }: CountryMultiSelectProps) {
   const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const isoCodes = useAppSelector((s) => s.countryList.data);
@@ -49,7 +51,7 @@ export function CountryMultiSelect({ value, onChange, minPopoverWidth = 320 }: C
         <PopoverTrigger asChild>
           <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between">
             <span className="text-muted-foreground text-sm">
-              {value.length === 0 ? t('select.placeholder') : t('select.selected-count', { total: value.length })}
+              {value.length === 0 ? placeholder ?? t('select.placeholder') : t('select.selected-count', { total: value.length })}
             </span>
             <ChevronsUpDown className="h-4 w-4 opacity-50" />
           </Button>
@@ -68,7 +70,7 @@ export function CountryMultiSelect({ value, onChange, minPopoverWidth = 320 }: C
                 {options.map((opt) => {
                   const selected = value.includes(opt.code);
                   return (
-                    <CommandItem key={opt.code} value={`${opt.code} ${opt.name}`} onSelect={() => toggle(opt.code)}>
+                    <CommandItem disabled={!selected && value.length >= maxSelected} key={opt.code} value={`${opt.code} ${opt.name}`} onSelect={() => toggle(opt.code)}>
                       <Check className={cn('mr-2 h-4 w-4', selected ? 'opacity-100' : 'opacity-0')} />
                       <CountryFlag isoCode={opt.code} className="mr-2 rounded-[1px]" />
                       <span className="truncate">{opt.name}</span>

@@ -47,6 +47,23 @@ afterEach(() => {
 });
 
 describe('edge function', () => {
+  it('renders hosting totals and canonicalizes localized filters', async () => {
+    const request = stubApi({ '/api/stats/hosting': { totals: { servers: 321, players: 654 }, groupCount: 15 } });
+    const { context } = contextFor('https://scplist.kr/ko/hosting');
+    const html = await (await handleRequest(context)).text();
+    expect(html).toContain('호스팅 통계');
+    expect(html).toContain('321');
+    expect(html).toContain('<link rel="canonical" href="https://scplist.kr/ko/hosting">');
+    expect(html).toContain('property="og:title"');
+    expect(request.mock.calls[0][1]?.headers).toMatchObject({ 'X-Scplist-Edge-Key': 'secret' });
+    expect(html).not.toContain('X-Scplist-Edge-Key');
+
+    const filtered = contextFor('https://scplist.kr/ko/hosting?tab=ip&country=KR');
+    const shared = await (await handleRequest(filtered.context)).text();
+    expect(shared).toContain('<link rel="canonical" href="https://scplist.kr/ko/hosting">');
+    expect(shared).not.toContain('>321<');
+  });
+
   it('leaves anything but a page request to the static files', async () => {
     const post = contextFor('https://scplist.kr/', { method: 'POST' });
     const image = contextFor('https://scplist.kr/logo.png');

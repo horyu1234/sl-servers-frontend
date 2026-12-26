@@ -12,6 +12,8 @@ import { PeriodPicker } from '../../components/shared/PeriodPicker';
 import { CountryTrendChart } from '../../components/stats/CountryTrendChart';
 import { ModLoaderChart } from '../../components/stats/ModLoaderChart';
 import { getCountryTrendAPI } from '../../lib/api/stats';
+import { LocaleLink } from '../../components/shell/LocaleLink';
+import { pathOf } from '../../site/routes';
 import { StatsNav } from '../../components/stats/StatsNav';
 import { AdSlot } from '../../components/funding/Slot';
 import { usePageHead } from '../../lib/hooks/usePageHead';
@@ -64,6 +66,10 @@ export default function Stats() {
     <div className="mx-auto w-full max-w-screen-2xl px-3 py-4 sm:px-4 sm:py-6">
       <PageHeader title={t('navbar.all-stats')} description={model.intro[0]} />
       <div className="my-4"><StatsNav /></div>
+      <LocaleLink to={pathOf('hosting')} className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 text-sm hover:bg-muted">
+        <span>{t('hosting.explore')}</span>
+        <span className="shrink-0 font-medium text-primary">{t('hosting.title')} →</span>
+      </LocaleLink>
       <GlobalHistorySection />
       <AdSlot placement="page" className="mb-4" />
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,0.85fr)]">

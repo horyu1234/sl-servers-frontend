@@ -213,12 +213,13 @@ interface ModelPageProps {
   model: PageModel;
   /** Shown under the page header, above everything else. */
   top?: ReactNode;
+  showAd?: boolean;
   /** Charts and other parts that only the browser draws. They go between the tiles and the tables. */
   children?: ReactNode;
 }
 
 /** Draws a page model: breadcrumbs, heading, opening text, tiles, tables and long-form text. */
-export function ModelPage({ model, top, children }: ModelPageProps) {
+export function ModelPage({ model, top, children, showAd = true }: ModelPageProps) {
   usePageHead(model);
   const isDocument = model.blocks !== undefined;
 
@@ -234,7 +235,7 @@ export function ModelPage({ model, top, children }: ModelPageProps) {
         {model.tiles && model.tiles.length > 0 && <TileGrid tiles={model.tiles} />}
         {children}
         {/* The written pages and pages kept out of search results carry no ad. */}
-        {!isDocument && !model.noindex && <AdSlot placement="page" />}
+        {showAd && !isDocument && !model.noindex && <AdSlot placement="page" />}
         {model.sectionTabs && model.sections.length > 1
           ? <SectionTabs sections={model.sections} />
           : model.sections.map((section, index) => <SectionCard key={section.heading ?? index} section={section} />)}

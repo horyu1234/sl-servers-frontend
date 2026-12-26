@@ -1,0 +1,99 @@
+.select {
+  min-height: 2.5rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: .375rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  padding: 0 .6rem;
+}
+
+.table {
+  width: 100%;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table :is(td, th) {
+  border-block-start: 1px solid hsl(var(--border));
+  padding: .75rem;
+  white-space: nowrap;
+}
+
+.table th {
+  background: hsl(var(--muted));
+  font-weight: 500;
+}
+
+.table td {
+  background: hsl(var(--card));
+  overflow-wrap: anywhere;
+  max-width: 18rem;
+  white-space: normal;
+  width: max-content;
+}
+
+.table tr:hover td {
+  background: hsl(var(--muted));
+}
+
+@media (min-width: 768px) {
+  .table :is(td, th):nth-child(2) {
+    position: sticky;
+    left: 0;
+    text-align: left;
+    min-width: 9rem;
+    box-shadow: 1px 0 hsl(var(--border));
+  }
+  .table td {
+    white-space: nowrap;
+  }
+  .table td:is([data-field="country"], [data-field="provider"], [data-field="organization"],
+                [data-field="ip"], [data-field="subnet"]) {
+    white-space: normal;
+    min-width: 10rem;
+  }
+  .table td:is([data-field="organization"], [data-field="ip"], [data-field="subnet"]) {
+    min-width: 14rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .table, .table tbody {
+    display: block;
+  }
+  .table thead {
+    display: none;
+  }
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid hsl(var(--border));
+    padding: .75rem;
+    gap: .625rem;
+  }
+  .table td {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .table td::before {
+    display: block;
+    content: attr(data-label);
+    color: hsl(var(--muted-foreground));
+    font-size: .7rem;
+    font-weight: 400;
+  }
+  .table td:nth-child(-n+2) {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .table td:first-child::before {
+    display: inline;
+  }
+}

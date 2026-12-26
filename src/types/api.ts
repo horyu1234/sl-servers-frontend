@@ -402,3 +402,76 @@ export interface ReportResponse {
   releases: ReleaseImpact[];
   series: ReportSeriesPoint[];
 }
+
+export interface HostingCounts {
+  servers: number;
+  players: number;
+}
+
+export interface HostingShares extends HostingCounts {
+  serverShare: number | null;
+  playerShare: number | null;
+}
+
+export interface HostingItem extends HostingShares {
+  id: string;
+  name: string;
+  asn: number | null;
+}
+
+export interface HostingQuery {
+  groupBy: 'asn' | 'provider';
+  countries: string[];
+  sortBy: 'servers' | 'players';
+  limit: number;
+}
+
+export interface HostingStatsResponse extends HostingQuery {
+  snapshotAt: IsoInstant;
+  totals: HostingCounts;
+  identified: HostingCounts;
+  groupCount: number;
+  items: HostingItem[];
+  other: HostingShares;
+  unknown: HostingShares;
+}
+
+export interface BreakdownQuery {
+  groupBy: 'ip' | 'asn' | 'provider' | 'country' | 'subnet' | 'density';
+  countries: string[];
+  sortBy: 'servers' | 'players' | 'ips' | 'activeServers';
+  asn: number | null;
+  provider: string | null;
+}
+
+export interface BreakdownMetrics extends HostingShares {
+  activeServers: number;
+  emptyServers: number;
+  unparsedServers: number;
+  ips: number;
+  activeIps: number;
+  multiServerIps: number;
+  asnCount: number;
+  providerCount: number;
+  serversPerIp: number | null;
+  playersPerServer: number | null;
+}
+
+export interface BreakdownItem {
+  id: string;
+  name: string;
+  countries: string[];
+  asn: number | null;
+  organization: string | null;
+  providerId: string | null;
+  providerName: string | null;
+  metrics: BreakdownMetrics;
+}
+
+export interface HostingBreakdown {
+  snapshotAt: IsoInstant;
+  query: BreakdownQuery;
+  providersAvailable: boolean;
+  totals: BreakdownMetrics;
+  items: BreakdownItem[];
+}

@@ -5,6 +5,7 @@ import { creditModel, listModel, mapModel, notFoundModel, statsModel } from '../
 import { countriesModel, countryModel } from '../site/pages/countries';
 import { docModel } from '../site/pages/docs';
 import { fallbackModel } from '../site/pages/fallback';
+import { hostingModel } from '../site/pages/hosting';
 import { rankingsModel } from '../site/pages/rankings';
 import { recordsModel } from '../site/pages/records';
 import { reportModel, reportsModel } from '../site/pages/reports';
@@ -12,7 +13,7 @@ import { serverModel } from '../site/pages/server';
 import { versionModel, versionsModel } from '../site/pages/versions';
 import type { Route } from '../site/routes';
 import type {
-  CountriesResponse, CountryDetailResponse, GlobalHistoryResponse, RankingsResponse, ReportResponse,
+  HostingStatsResponse, CountriesResponse, CountryDetailResponse, GlobalHistoryResponse, RankingsResponse, ReportResponse,
   ReportsResponse, ServerInsightsResponse, ServerSummary, VersionDetailResponse, VersionsResponse,
 } from '../types/api';
 import type { Api, CachePolicy } from './api';
@@ -38,6 +39,7 @@ export const API_PATHS = {
   version: (version: string) => `/api/v2/versions/${version}`,
   reports: '/api/v2/reports',
   report: (period: string) => `/api/v2/reports/${period}`,
+  hosting: '/api/stats/hosting?groupBy=provider&limit=10',
   history: '/api/stats/history',
   server: (serverId: string) => `/api/servers/${serverId}`,
   insights: (serverId: string) => `/api/v2/servers/${serverId}/insights`,
@@ -67,7 +69,7 @@ function withoutData(ctx: SiteContext, route: Route): BuiltPage {
   return found(fallbackModel(ctx, route) ?? notFoundModel(ctx));
 }
 
-export async function buildPage(ctx: SiteContext, route: Route | null, api: Api): Promise<BuiltPage> {
+export async function buildPage(ctx: SiteContext, route: Route | null, api: Api, search?: URLSearchParams): Promise<BuiltPage> {
   if (!route) return missing(ctx);
   const { page, params } = route;
 
@@ -87,6 +89,12 @@ export async function buildPage(ctx: SiteContext, route: Route | null, api: Api)
       if (!server) return withoutData(ctx, route);
       if (!server.data) return missing(ctx);
       return found(serverModel(ctx, server.data, insights?.data ?? null));
+    }
+    case 'hosting': {
+      // The cached world totals would briefly misrepresent a shared, filtered view.
+      if (search?.size) return found(hostingModel(ctx));
+      const summary = await api.get<HostingStatsResponse>(API_PATHS.hosting, { freshSeconds: MINUTE, staleSeconds: 5 * MINUTE });
+      return found(hostingModel(ctx, summary?.data));
     }
     case 'stats': {
       const history = await api.get<GlobalHistoryResponse>(API_PATHS.history, HOURLY);

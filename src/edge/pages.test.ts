@@ -13,6 +13,13 @@ function build(path: string, answers: Record<string, unknown> = {}) {
 }
 
 describe('buildPage', () => {
+  it('keeps hosting available without inventing totals on API failure', async () => {
+    const page = await build('/hosting');
+    expect(page.status).toBe(200);
+    expect(page.model.heading).toBe('Hosting Statistics');
+    expect(page.model.tiles).toEqual([]);
+  });
+
   it('answers 404 for an address that is not a page', async () => {
     const page = await build('/nothing-here');
 
