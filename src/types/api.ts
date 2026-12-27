@@ -463,6 +463,7 @@ export interface BreakdownItem {
   countries: string[];
   asn: number | null;
   organization: string | null;
+  networkName: string | null;
   providerId: string | null;
   providerName: string | null;
   metrics: BreakdownMetrics;

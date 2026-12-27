@@ -5,7 +5,7 @@ import { CountryFlag } from '../../components/server/CountryFlag';
 import { LocaleLink } from '../../components/shell/LocaleLink';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { networkName, paginate, ranked, ratio, sizes, type HostingState } from '../../lib/hosting';
+import { paginate, ranked, ratio, sizes, type HostingState } from '../../lib/hosting';
 import { useSiteContext } from '../../lib/hooks/useSiteContext';
 import { pathOf } from '../../site/routes';
 import type { BreakdownItem, HostingBreakdown } from '../../types/api';
@@ -73,7 +73,7 @@ export function BreakdownTable({ data, state, change }: Props) {
       provider: !data.providersAvailable ? '—' : row.providerName ?? (group === 'provider' && row.id !== 'unknown' ? row.name : missing(m.providerCount)),
       country: row.countries.filter(Boolean).map(country).join(', ') || unknown,
       asn: row.asn === null ? missing(m.asnCount) : 'AS' + row.asn,
-      network: networkName(row) ?? missing(m.asnCount),
+      network: row.networkName ?? row.organization ?? missing(m.asnCount),
       organization: row.organization ?? (group === 'asn' && row.asn !== null ? row.name : missing(m.asnCount)),
       servers: number(m.servers), players: number(m.players), ips: number(m.ips),
       asnCount: number(m.asnCount), providerCount: data.providersAvailable ? number(m.providerCount) : '—',

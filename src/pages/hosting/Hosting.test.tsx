@@ -92,17 +92,17 @@ it('ignores a slower response after a tab change', async () => {
 
 it('uses a searchable service name without changing the provider attribution', async () => {
   const relay = {
-    ...item('192.0.2.12', { providerCount: 0 }), asn: 400519, organization: 'Developed Methods LLC',
+    ...item('192.0.2.12', { providerCount: 0 }), asn: 64501, organization: 'Example Relay LLC', networkName: 'Relay Cloud',
     providerId: null, providerName: null,
   };
   vi.mocked(getHostingBreakdownAPI).mockResolvedValueOnce(apiResponse({ ...breakdown, items: [relay] }));
-  visit('tab=ip&country=US&q=playit');
-  expect(await screen.findByText('playit.gg')).toBeInTheDocument();
+  visit('tab=ip&country=US&q=cloud');
+  expect(await screen.findByText('Relay Cloud')).toBeInTheDocument();
   expect(screen.getByText('Network')).toBeInTheDocument();
-  expect(screen.queryByText('Developed Methods LLC')).toBeNull();
+  expect(screen.queryByText('Example Relay LLC')).toBeNull();
   const toggle = screen.getByRole('button', { name: /Show details/ });
   fireEvent.click(toggle);
-  expect(screen.getByText('Developed Methods LLC')).toBeInTheDocument();
+  expect(screen.getByText('Example Relay LLC')).toBeInTheDocument();
   expect(screen.getByText('Unclassified')).toBeInTheDocument();
   expect(screen.getByText('Empty servers')).toBeInTheDocument();
   fireEvent.click(toggle);
@@ -133,4 +133,15 @@ it('sorts from the column header and keeps secondary numbers in the expanded row
   fireEvent.click(screen.getByRole('button', { name: 'Players' }));
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('192.0.2.2');
   expect(getHostingBreakdownAPI).toHaveBeenCalledTimes(1);
+});
+
+it('shows the provider name once and keeps the original network organization searchable', async () => {
+  const row = item('as64500');
+  const name = 'Example Hosting';
+  const network = { ...row, name, networkName: name, providerName: name };
+  vi.mocked(getHostingBreakdownAPI).mockResolvedValueOnce(apiResponse({ ...breakdown, items: [network] }));
+  visit('tab=asn&country=KR&q=Networks');
+  expect(await screen.findByText(name)).toBeInTheDocument();
+  expect(screen.getByText('Example Networks')).toBeInTheDocument();
+  expect(screen.queryByText('Network')).toBeNull();
 });

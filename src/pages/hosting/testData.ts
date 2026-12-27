@@ -8,7 +8,7 @@ export const metrics: BreakdownMetrics = {
 
 export function item(id: string, values: Partial<BreakdownMetrics> = {}): BreakdownItem {
   return {
-    id, name: id, countries: ['KR'], asn: 64500, organization: 'Example Networks',
+    id, name: id, countries: ['KR'], asn: 64500, organization: 'Example Networks', networkName: 'Example Networks',
     providerId: 'example', providerName: 'Example Hosting', metrics: { ...metrics, ...values },
   };
 }
