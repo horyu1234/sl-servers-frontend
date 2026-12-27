@@ -89,3 +89,48 @@ it('ignores a slower response after a tab change', async () => {
   expect(screen.queryByText('stale-provider')).toBeNull();
   expect(screen.getByText('2001:db8::1234')).toBeInTheDocument();
 });
+
+it('uses a searchable service name without changing the provider attribution', async () => {
+  const relay = {
+    ...item('192.0.2.12', { providerCount: 0 }), asn: 400519, organization: 'Developed Methods LLC',
+    providerId: null, providerName: null,
+  };
+  vi.mocked(getHostingBreakdownAPI).mockResolvedValueOnce(apiResponse({ ...breakdown, items: [relay] }));
+  visit('tab=ip&country=US&q=playit');
+  expect(await screen.findByText('playit.gg')).toBeInTheDocument();
+  expect(screen.getByText('Network')).toBeInTheDocument();
+  expect(screen.queryByText('Developed Methods LLC')).toBeNull();
+  const toggle = screen.getByRole('button', { name: /Show details/ });
+  fireEvent.click(toggle);
+  expect(screen.getByText('Developed Methods LLC')).toBeInTheDocument();
+  expect(screen.getByText('Unclassified')).toBeInTheDocument();
+  expect(screen.getByText('Empty servers')).toBeInTheDocument();
+  fireEvent.click(toggle);
+  expect(screen.queryByText('Empty servers')).toBeNull();
+});
+
+it('shows networks behind the unknown group and preserves that filter when drilling into IPs', async () => {
+  const unknown = { ...item('unknown', { providerCount: 0 }), providerId: null, providerName: null };
+  vi.mocked(getHostingBreakdownAPI)
+    .mockResolvedValueOnce(apiResponse({ ...breakdown, items: [unknown] }))
+    .mockResolvedValueOnce(apiResponse({ ...breakdown, items: [{ ...unknown, id: 'as64500' }] }));
+  visit('tab=provider&country=SE');
+  fireEvent.click(await screen.findByText('View unclassified networks'));
+  expect(await screen.findByText('Example Networks')).toBeInTheDocument();
+  expect(getHostingBreakdownAPI).toHaveBeenLastCalledWith({ groupBy: 'asn', country: 'SE', provider: 'unknown' });
+  fireEvent.click(screen.getByRole('button', { name: 'AS64500' }));
+  expect(await screen.findByText('2001:db8::1234')).toBeInTheDocument();
+  expect(getHostingBreakdownAPI).toHaveBeenLastCalledWith({ groupBy: 'ip', country: 'SE', provider: 'unknown', asn: 64500 });
+});
+
+it('sorts from the column header and keeps secondary numbers in the expanded row', async () => {
+  vi.mocked(getHostingBreakdownAPI).mockResolvedValueOnce(apiResponse({
+    ...breakdown, items: [item('192.0.2.1', { players: 0 }), item('192.0.2.2', { servers: 1 })],
+  }));
+  visit('tab=ip&country=FI');
+  await screen.findByText('192.0.2.1');
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('192.0.2.1');
+  fireEvent.click(screen.getByRole('button', { name: 'Players' }));
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('192.0.2.2');
+  expect(getHostingBreakdownAPI).toHaveBeenCalledTimes(1);
+});

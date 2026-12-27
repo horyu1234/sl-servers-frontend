@@ -25,7 +25,7 @@ export function hostingState(params: URLSearchParams) {
     tab, group, countries, sortBy,
     metric,
     asn: tab === 'ip' && /^\d+$/.test(asn) && +asn > 0 && +asn <= 4294967295 ? +asn : undefined,
-    provider: tab === 'ip' && /^[a-z0-9-]{1,80}$/.test(provider) ? provider : undefined,
+    provider: (tab === 'ip' || (tab === 'asn' && provider === 'unknown')) && /^[a-z0-9-]{1,80}$/.test(provider) ? provider : undefined,
     search: simple ? '' : params.get('q') ?? '',
     size: sizes.find(n => n === Number(params.get('size'))) ?? 25,
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
@@ -38,10 +38,26 @@ export function ratio(value: number, total: number) {
   return total ? value / total : null;
 }
 
+// Public network brands for ASNs registered under other names. Display only:
+// never treat a relay, mitigation service or ISP as an identified provider.
+const networkNames = new Map<number, string>([
+  [214243, 'Packets-Decreaser.NET'], // https://ipinfo.io/AS214243
+  [400519, 'playit.gg'], // https://ipinfo.io/AS400519
+  [13335, 'Cloudflare'],
+  [202520, 'SkyPass Solutions'],
+  [56041, 'China Mobile'],
+  [56046, 'China Mobile'],
+]);
+
+export function networkName(row: BreakdownItem) {
+  if (row.asn === null) return row.organization;
+  return networkNames.get(row.asn) ?? row.organization ?? 'AS' + row.asn;
+}
+
 export function ranked(items: BreakdownItem[], { group, sortBy, search }: HostingState, country: (code: string) => string) {
   const needle = search.trim().toLowerCase();
   const matches = items.filter(row => !needle || [
-    row.id, row.name, row.organization, row.providerId, row.providerName, row.asn && 'AS' + row.asn,
+    row.id, row.name, networkName(row), row.organization, row.providerId, row.providerName, row.asn && 'AS' + row.asn,
     ...row.countries.map(country),
   ].join(' ').toLowerCase().includes(needle));
   return matches.sort((a, b) => {

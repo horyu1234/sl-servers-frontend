@@ -1,11 +1,11 @@
-import React, { useMemo, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Copy, List } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, List } from 'lucide-react';
 import { toast } from 'sonner';
 import { CountryFlag } from '../../components/server/CountryFlag';
 import { LocaleLink } from '../../components/shell/LocaleLink';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { paginate, ranked, ratio, sizes, type HostingState } from '../../lib/hosting';
+import { networkName, paginate, ranked, ratio, sizes, type HostingState } from '../../lib/hosting';
 import { useSiteContext } from '../../lib/hooks/useSiteContext';
 import { pathOf } from '../../site/routes';
 import type { BreakdownItem, HostingBreakdown } from '../../types/api';
@@ -24,10 +24,10 @@ function Address({ ip }: { ip: string }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-center">
-      <span className="font-mono">{ip}</span>
-      <Button variant="ghost" size="sm" onClick={copy} aria-label={t('hosting.copy') + ' · ' + ip}><Copy /></Button>
-      <Button asChild variant="ghost" size="sm">
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="truncate font-mono" title={ip}>{ip}</span>
+      <Button variant="ghost" size="sm" className="size-7 p-0" onClick={copy} aria-label={t('hosting.copy') + ' · ' + ip}><Copy /></Button>
+      <Button asChild variant="ghost" size="sm" className="size-7 p-0">
         <LocaleLink to={pathOf('list') + '?search=' + encodeURIComponent(ip)} aria-label={t('navbar.server-list') + ' · ' + ip} title={t('navbar.server-list')}>
           <List />
         </LocaleLink>
@@ -44,6 +44,7 @@ interface Props {
 
 export function BreakdownTable({ data, state, change }: Props) {
   const tableTop = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState<string>();
   const ctx = useSiteContext();
   const { number, country, t } = ctx;
   const { label, average, percent } = hostingFormat(ctx);
@@ -52,11 +53,13 @@ export function BreakdownTable({ data, state, change }: Props) {
   const { pages, page, start, visible } = paginate(rows, size, state.page);
   const unknown = label('unknown');
   const network = ['ip', 'subnet', 'asn'].includes(group);
+  const metrics = ['servers', 'players', ...(group === 'ip' ? [] : ['ips']), 'activeServers'];
+  const notes: Record<string, string> = { servers: 'serverShare', players: 'playerShare', activeServers: 'activeRate' };
   const columns = [
-    group, 'servers', 'players', ...(group === 'ip' ? [] : ['ips']),
-    ...(network ? ['country', ...(group === 'asn' ? [] : ['asn']), 'organization', 'provider'] : []),
+    group, ...metrics,
+    ...(network ? ['country', ...(group === 'asn' ? [] : ['asn']), 'organization', 'network', 'provider'] : []),
     ...(group === 'country' ? ['asnCount', 'providerCount'] : []),
-    'activeServers', 'activeRate', 'emptyServers', 'playersPerServer', 'serversPerIp', 'serverShare', 'playerShare',
+    'activeRate', 'emptyServers', 'playersPerServer', 'serversPerIp', 'serverShare', 'playerShare',
     ...(data.totals.unparsedServers ? ['unparsedServers'] : []),
   ];
 
@@ -70,6 +73,7 @@ export function BreakdownTable({ data, state, change }: Props) {
       provider: !data.providersAvailable ? '—' : row.providerName ?? (group === 'provider' && row.id !== 'unknown' ? row.name : missing(m.providerCount)),
       country: row.countries.filter(Boolean).map(country).join(', ') || unknown,
       asn: row.asn === null ? missing(m.asnCount) : 'AS' + row.asn,
+      network: networkName(row) ?? missing(m.asnCount),
       organization: row.organization ?? (group === 'asn' && row.asn !== null ? row.name : missing(m.asnCount)),
       servers: number(m.servers), players: number(m.players), ips: number(m.ips),
       asnCount: number(m.asnCount), providerCount: data.providersAvailable ? number(m.providerCount) : '—',
@@ -94,49 +98,119 @@ export function BreakdownTable({ data, state, change }: Props) {
     })];
   }
 
-  function render(row: BreakdownItem, key: string, value: string) {
-    const content = key === 'country' && row.countries.length ? (
-      <span className="flex flex-wrap gap-1">
-        {row.countries.map(code => <span key={code} className="inline-flex items-center gap-1">
-          <CountryFlag isoCode={code} />{code ? country(code) : unknown}
-        </span>)}
+  function identity(row: BreakdownItem, values: Record<string, string>) {
+    const unclassified = row.id === 'unknown';
+    const provider = data.providersAvailable && row.providerName;
+    const name = network ? provider || values.network : values[group];
+    const asn = row.asn;
+    const code = row.countries[0];
+    const flag = code && <CountryFlag isoCode={code} className="shrink-0" />;
+    const primary = (
+      <span className="flex min-w-0 items-center gap-2">
+        {group === 'country' && flag}
+        <span className={styles.name} title={name}>{name}</span>
+        {network && !provider && row.asn !== null &&
+          <span className={styles.badge}>{label('network')}</span>}
       </span>
-    ) : value;
-    if (key !== group) return content;
-    if (row.id === 'unknown' && group !== 'provider') return unknown;
-    if (group === 'ip') return <Address ip={row.id} />;
-    if (group === 'country' || group === 'provider' || group === 'asn') {
-      const target = group === 'country' ? { tab: 'provider', country: row.id }
-        : { tab: 'ip', [group]: row.asn !== null && group === 'asn' ? row.asn : row.id };
-      return <button className="text-left font-medium underline underline-offset-4 hover:text-primary"
-                     onClick={() => change({ ...target, q: undefined })}>{content}</button>;
+    );
+    if (group === 'country' || group === 'provider') {
+      if (unclassified && group === 'country') return primary;
+      const target = group === 'country' ? { tab: 'provider', country: row.id } : { tab: 'ip', provider: row.id };
+      return <button className={styles.link} onClick={() => change({ ...target, q: undefined })}>{primary}</button>;
     }
-    return content;
+    if (!network) return primary;
+    return (
+      <>
+        {primary}
+        <div className={styles.secondary}>
+          {flag}
+          {row.countries.length > 1 && <span title={values.country}>+{number(row.countries.length - 1)}</span>}
+          {unclassified && name !== unknown && <span>{unknown}</span>}
+          {group === 'ip' && !unclassified && <Address ip={row.id} />}
+          {group === 'subnet' && !unclassified && <span className="truncate font-mono" title={values.subnet}>{values.subnet}</span>}
+          {group === 'asn' && asn !== null && <>
+            <button className={styles.link} onClick={() => change({ tab: 'ip', asn, q: undefined })}>
+              {values.asn}
+            </button>
+            {values.organization !== name && <span className="truncate" title={values.organization}>{values.organization}</span>}
+          </>}
+          {group === 'ip' && row.asn !== null && <span className="hidden shrink-0 lg:inline">{values.asn}</span>}
+        </div>
+      </>
+    );
   }
 
   return (
     <Card ref={tableTop} className="min-w-0 scroll-mt-16 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 p-4">
         <h2 className="font-semibold">{label(group)} · {number(rows.length)}</h2>
+        {group === 'provider' && data.items.some(row => row.id === 'unknown') &&
+          <button className="ml-auto mr-3 text-sm underline underline-offset-4 hover:text-primary"
+                  onClick={() => change({ tab: 'asn', provider: 'unknown', q: undefined })}>
+            {label('unknownNetworks')}
+          </button>}
         <CsvButton name={group} rows={exportRows} disabled={!rows.length} />
       </div>
       {!rows.length ? <p className="p-4">{label('empty')}</p> : <>
-        <div className="overflow-x-auto">
-          <table className={styles.table}>
-            <thead><tr><th>#</th>{columns.map(key => <th key={key}>{header(key)}</th>)}</tr></thead>
-            <tbody>{visible.map((row, index) => {
-              const values = cells(row);
-              return (
-                <tr key={row.id}>
-                  <td data-label="#">{number(start + index + 1)}</td>
-                  {columns.map(key => <td key={key} data-field={key} data-label={header(key)} className={key === sortBy ? 'font-semibold' : ''}>
-                    {render(row, key, values[key])}
-                  </td>)}
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th className={styles.rank}>#</th>
+              <th className={styles.identity}>{network ? label('identity') : header(group)}</th>
+              {metrics.map(key => (
+                <th key={key} className={styles.metric} aria-sort={sortBy === key && group !== 'density' ? 'descending' : undefined}>
+                  {group === 'density' ? header(key) : (
+                    <button onClick={() => change({ sortBy: key })}>
+                      {header(key)}{sortBy === key && ' ↓'}
+                    </button>
+                  )}
+                  {notes[key] && <small>{header(notes[key])}</small>}
+                </th>
+              ))}
+              <th className={styles.toggle}><span className="sr-only">{label('details')}</span></th>
+            </tr>
+          </thead>
+          <tbody>{visible.map((row, index) => {
+            const values = cells(row);
+            const id = group + '-' + row.id;
+            const open = expanded === id;
+            const title = values[group];
+            return (
+              <React.Fragment key={id}>
+                <tr className={styles.summary} data-count={metrics.length} data-open={open}>
+                  <td className={styles.rank}>{number(start + index + 1)}</td>
+                  <td className={styles.identity}>{identity(row, values)}</td>
+                  {metrics.map(key => (
+                    <td key={key} className={styles.metric} data-label={header(key)} data-selected={group !== 'density' && sortBy === key}>
+                      <strong>{values[key]}</strong>
+                      {notes[key] && <small title={header(notes[key])}>{values[notes[key]]}</small>}
+                    </td>
+                  ))}
+                  <td className={styles.toggle}>
+                    <Button variant="ghost" size="icon" className="size-9" aria-expanded={open}
+                            aria-label={label(open ? 'collapse' : 'details') + ' · ' + title}
+                            onClick={() => setExpanded(open ? undefined : id)}>
+                      <ChevronDown className={open ? 'rotate-180' : ''} />
+                    </Button>
+                  </td>
                 </tr>
-              );
-            })}</tbody>
-          </table>
-        </div>
+                {open && <tr className={styles.details}>
+                  <td colSpan={metrics.length + 3}>
+                    <dl>
+                      {columns.filter(key => !metrics.includes(key) && (key !== 'network' || values.network !== values.organization)).map(key => (
+                        <div key={key}>
+                          <dt>{header(key)}</dt>
+                          <dd>{values[key]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="mt-3 text-xs text-muted-foreground">{label('activeNote')}</p>
+                  </td>
+                </tr>}
+              </React.Fragment>
+            );
+          })}</tbody>
+        </table>
         <div className="flex flex-wrap items-center justify-end gap-2 p-3 text-sm">
           <label className="mr-auto">{label('size')} <select className={styles.select} value={size} onChange={e => change({ size: e.target.value })}>
             {sizes.map(n => <option key={n} value={n}>{number(n)}</option>)}

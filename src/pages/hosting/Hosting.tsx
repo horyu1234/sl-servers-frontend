@@ -67,7 +67,7 @@ function Totals({ data, summary }: { data: HostingBreakdown; summary?: HostingSt
   );
 }
 
-function Filters({ state, change }: { state: HostingState; change: Change }) {
+function Filters({ state, change, providerName }: { state: HostingState; change: Change; providerName?: string | null }) {
   const { label } = hostingFormat(useSiteContext());
   const { tab, countries, group, search, sortBy, provider, asn } = state;
   const detail = tab !== 'concentration' && tab !== 'overview' && tab !== 'density';
@@ -101,7 +101,7 @@ function Filters({ state, change }: { state: HostingState; change: Change }) {
           q: undefined, size: undefined, sortBy: undefined, groupBy: undefined })}><RotateCcw />{label('reset')}</Button>
         {asn && <Button variant="secondary" onClick={() => change({ asn: undefined })}>AS{asn}<X /></Button>}
         {provider && <Button className="max-w-full whitespace-normal wrap-anywhere" variant="secondary" onClick={() => change({ provider: undefined })}>
-          {provider === 'unknown' ? label('unknown') : provider}<X />
+          {provider === 'unknown' ? label('unknown') : providerName ?? provider}<X />
         </Button>}
       </div>
     </>
@@ -145,9 +145,10 @@ export default function Hosting() {
         {data && <span className="ml-auto">{label('updated')} · {time(data.snapshotAt)}</span>}
       </div>
       <div ref={controls} className="scroll-mt-16 space-y-3">
-        <Filters state={state} change={change} />
+        <Filters state={state} change={change} providerName={data?.items[0]?.providerName} />
       </div>
-      {tab !== 'overview' && <p className="text-xs leading-5 text-muted-foreground">{label('estimate')} {label('activeNote')}</p>}
+      {group === 'provider' && <p className="text-xs leading-5 text-muted-foreground">{label('estimate')}</p>}
+      {['ip', 'asn', 'subnet'].includes(tab) && <p className="text-xs leading-5 text-muted-foreground">{label('networkNote')}</p>}
       {unavailable && <Retry provider retry={() => {
         breakdown.retry();
         if (tab === 'overview' && summary.failed) summary.retry();
