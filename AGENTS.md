@@ -24,6 +24,10 @@ This file provides guidance to AI coding agents when working with code in this r
 - Error handling should use try/catch with appropriate error dispatch
 - i18n/localization uses i18next with separate locale files
 
+## Hosting Statistics
+- Do not name specific real hosting providers in frontend code, translations, comments, documentation or tests. Use fictional names and provider IDs and example ASNs in fixtures, mocks, snapshots and examples.
+- Display provider and network names from the API (`providerName`, `networkName`). Keep provider mappings, ASN and IP range rules, and display name overrides in `sl-servers-api`.
+
 ## Project Structure
 - `/src/components/` - Reusable UI components
 - `/src/pages/` - Page-level components for routes
